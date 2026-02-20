@@ -334,38 +334,11 @@ Ce projet a été développé dans le cadre de mon **Projet de Fin d'Année (PFA
 
 ---
 
-## 📸 Captures d'écran
 
-<p align="center">
-  <img src="images/loginPage.png" alt="Page de connexion" width="80%"/>
-  <br><em>Page de connexion</em>
-</p>
 
-<p align="center">
-  <img src="images/adminPage.png" alt="Tableau de bord administrateur" width="80%"/>
-  <br><em>Tableau de bord administrateur</em>
-</p>
-
-<p align="center">
-  <img src="images/jobListingPage.png" alt="Liste des offres d'emploi" width="80%"/>
-  <br><em>Portail de recrutement</em>
-</p>
-
-<p align="center">
-  <img src="images/projectsPage.png" alt="Gestion des projets" width="80%"/>
-  <br><em>Gestion des projets</em>
-</p>
-
----
-
-## 👤 Auteur & contact
-
-**Salma El-Odmi**
-
-- GitHub : [github.com/ELODM](https://github.com/ELODM)
 
 ---
 
 <p align="center">
-  <em>Projet réalisé avec rigueur et passion pour le développement logiciel.</em>
+  
 </p>
