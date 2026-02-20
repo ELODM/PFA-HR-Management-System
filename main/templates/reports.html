@@ -1,0 +1,182 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fa-solid fa-file-lines me-2"></i>Rapports</h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateModal">
+            <i class="fa-solid fa-plus me-2"></i>Générer un rapport
+        </button>
+    </div>
+
+    {% if "messages" in response %}
+    <div class="alert {% if 'ERROR' in response['messages'] %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+        {{ response['messages'] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Liste des rapports -->
+    <div class="card shadow">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fa-solid fa-list me-2"></i>Rapports générés</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if response.reports and response.reports.rowcount > 0 %}
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Période</th>
+                        <th>Employés</th>
+                        <th>Total HN</th>
+                        <th>Total HS</th>
+                        <th>Statut</th>
+                        <th>Créé le</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in response.reports %}
+                    <tr>
+                        <td><code>#{{ report.id }}</code></td>
+                        <td>
+                            {% if report.report_type == 'MONTHLY' %}
+                            <span class="badge bg-primary">Mensuel</span>
+                            {% else %}
+                            <span class="badge bg-info">Hebdomadaire</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ report.period_label }}</strong>
+                            <br><small class="text-muted">{{ report.period_start }} - {{ report.period_end }}</small>
+                        </td>
+                        <td>{{ report.total_employees }}</td>
+                        <td>{{ "%.1f"|format(report.total_hours_normal or 0) }}h</td>
+                        <td>
+                            <span class="badge bg-warning text-dark">{{ "%.1f"|format(report.total_hours_overtime or 0) }}h</span>
+                        </td>
+                        <td>
+                            {% if report.status == 'DRAFT' %}
+                            <span class="badge bg-secondary">Brouillon</span>
+                            {% elif report.status == 'VALIDATED' %}
+                            <span class="badge bg-success">Validé</span>
+                            {% elif report.status == 'EXPORTED' %}
+                            <span class="badge bg-info">Exporté</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ report.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ report.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="/reports/view/{{ report.id }}" class="btn btn-outline-primary" title="Voir">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                                {% if report.status == 'DRAFT' %}
+                                <a href="/reports/validate/{{ report.id }}" class="btn btn-outline-success" title="Valider">
+                                    <i class="fa-solid fa-check"></i>
+                                </a>
+                                {% endif %}
+                                <a href="/reports/export/{{ report.id }}" class="btn btn-outline-info" title="Exporter">
+                                    <i class="fa-solid fa-download"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fa-solid fa-file-circle-plus fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Aucun rapport généré.</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateModal">
+                    <i class="fa-solid fa-plus me-2"></i>Générer un rapport
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Génération de rapport -->
+<div class="modal fade" id="generateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-file-circle-plus me-2"></i>Générer un nouveau rapport
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/reports/generate" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Type de rapport</label>
+                        <select name="report_type" class="form-select" id="reportType" onchange="togglePeriodFields()">
+                            <option value="MONTHLY">Rapport Mensuel</option>
+                            <option value="WEEKLY">Rapport Hebdomadaire</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Année</label>
+                            <select name="year" class="form-select">
+                                {% for y in range(2023, 2027) %}
+                                <option value="{{ y }}" {% if y == response.formData.current_year %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3" id="monthField">
+                            <label class="form-label">Mois</label>
+                            <select name="month" class="form-select">
+                                {% for m in range(1, 13) %}
+                                <option value="{{ m }}" {% if m == response.formData.current_month %}selected{% endif %}>
+                                    {{ ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][m-1] }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3 d-none" id="weekField">
+                            <label class="form-label">Semaine</label>
+                            <select name="week" class="form-select">
+                                {% for w in range(1, 53) %}
+                                <option value="{{ w }}">Semaine {{ w }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-cog me-2"></i>Générer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePeriodFields() {
+    const reportType = document.getElementById('reportType').value;
+    const monthField = document.getElementById('monthField');
+    const weekField = document.getElementById('weekField');
+    
+    if (reportType === 'MONTHLY') {
+        monthField.classList.remove('d-none');
+        weekField.classList.add('d-none');
+    } else {
+        monthField.classList.add('d-none');
+        weekField.classList.remove('d-none');
+    }
+}
+</script>
+{% endblock content %}
+

@@ -1,0 +1,165 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="/reports" class="btn btn-outline-secondary btn-sm mb-2">
+                <i class="fa-solid fa-arrow-left me-2"></i>Retour
+            </a>
+            <h1><i class="fa-solid fa-file-lines me-2"></i>Rapport: {{ response.report.period_label }}</h1>
+        </div>
+        <div>
+            {% if response.report.status == 'DRAFT' %}
+            <a href="/reports/validate/{{ response.report.id }}" class="btn btn-success me-2">
+                <i class="fa-solid fa-check me-2"></i>Valider
+            </a>
+            {% endif %}
+            <a href="/reports/export/{{ response.report.id }}" class="btn btn-primary">
+                <i class="fa-solid fa-download me-2"></i>Exporter Excel
+            </a>
+        </div>
+    </div>
+
+    {% if "messages" in response %}
+    <div class="alert {% if 'ERROR' in response['messages'] %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+        {{ response['messages'] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Informations du rapport -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Informations du rapport</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Type:</strong> 
+                                {% if response.report.report_type == 'MONTHLY' %}
+                                <span class="badge bg-primary">Mensuel</span>
+                                {% else %}
+                                <span class="badge bg-info">Hebdomadaire</span>
+                                {% endif %}
+                            </p>
+                            <p><strong>Période:</strong> {{ response.report.period_label }}</p>
+                            <p><strong>Du:</strong> {{ response.report.period_start }} <strong>au:</strong> {{ response.report.period_end }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Statut:</strong> 
+                                {% if response.report.status == 'DRAFT' %}
+                                <span class="badge bg-secondary">Brouillon</span>
+                                {% elif response.report.status == 'VALIDATED' %}
+                                <span class="badge bg-success">Validé</span>
+                                {% else %}
+                                <span class="badge bg-info">{{ response.report.status }}</span>
+                                {% endif %}
+                            </p>
+                            <p><strong>Créé le:</strong> {{ response.report.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                            {% if response.report.validated_at %}
+                            <p><strong>Validé le:</strong> {{ response.report.validated_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow bg-primary text-white">
+                <div class="card-body text-center">
+                    <h6>Total Heures Travaillées</h6>
+                    <h2>{{ "%.1f"|format(response.report.total_hours_worked or 0) }}h</h2>
+                    <hr class="bg-white">
+                    <div class="row">
+                        <div class="col-6">
+                            <small>HN</small>
+                            <h5>{{ "%.1f"|format(response.report.total_hours_normal or 0) }}h</h5>
+                        </div>
+                        <div class="col-6">
+                            <small>HS</small>
+                            <h5 class="text-warning">{{ "%.1f"|format(response.report.total_hours_overtime or 0) }}h</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détails par employé -->
+    <div class="card shadow">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fa-solid fa-users me-2"></i>Détails par employé ({{ response.report.total_employees }} employés)</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if response.report_details %}
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Matricule</th>
+                        <th>Nom</th>
+                        <th>Jours</th>
+                        <th>HN</th>
+                        <th>HS</th>
+                        <th>Total</th>
+                        <th>Limite HS</th>
+                        <th>Utilisation</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detail in response.report_details %}
+                    <tr class="{% if detail.has_exceeded_limit %}table-danger{% elif detail.overtime_percentage > 80 %}table-warning{% endif %}">
+                        <td><code>{{ detail.matricule }}</code></td>
+                        <td><strong>{{ detail.last_name }}</strong> {{ detail.first_name }}</td>
+                        <td>{{ detail.days_worked }}</td>
+                        <td>{{ "%.1f"|format(detail.hours_normal) }}h</td>
+                        <td>
+                            <span class="badge bg-warning text-dark">{{ "%.1f"|format(detail.hours_overtime) }}h</span>
+                        </td>
+                        <td><strong>{{ "%.1f"|format(detail.total_hours) }}h</strong></td>
+                        <td>{{ "%.1f"|format(detail.overtime_limit or 60) }}h</td>
+                        <td>
+                            <div class="progress" style="height: 20px; min-width: 100px;">
+                                <div class="progress-bar {% if detail.overtime_percentage > 100 %}bg-danger{% elif detail.overtime_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {{ [detail.overtime_percentage or 0, 100]|min }}%">
+                                    {{ "%.0f"|format(detail.overtime_percentage or 0) }}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if detail.has_exceeded_limit %}
+                            <span class="badge bg-danger">Dépassement</span>
+                            {% elif detail.overtime_percentage and detail.overtime_percentage > 80 %}
+                            <span class="badge bg-warning text-dark">Attention</span>
+                            {% else %}
+                            <span class="badge bg-success">OK</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-secondary">
+                    <tr>
+                        <th colspan="3">TOTAL</th>
+                        <th>{{ "%.1f"|format(response.report.total_hours_normal or 0) }}h</th>
+                        <th>{{ "%.1f"|format(response.report.total_hours_overtime or 0) }}h</th>
+                        <th>{{ "%.1f"|format(response.report.total_hours_worked or 0) }}h</th>
+                        <th colspan="3"></th>
+                    </tr>
+                </tfoot>
+            </table>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fa-solid fa-info-circle fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Aucun détail disponible pour ce rapport.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}
+

@@ -1,0 +1,131 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container-fluid px-5">
+    <div class="mb-4">
+        <a href="/attendance/manage" class="btn btn-outline-secondary btn-sm mb-2">
+            <i class="fa-solid fa-arrow-left me-2"></i>Retour
+        </a>
+        <h1><i class="fa-solid fa-clock me-2"></i>Détail du Pointage</h1>
+    </div>
+
+    {% if response.attendance_detail %}
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Informations de pointage</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th>Date:</th>
+                                    <td>{{ response.attendance_detail.work_date.strftime('%d/%m/%Y') }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Matricule:</th>
+                                    <td><code>{{ response.attendance_detail.matricule }}</code></td>
+                                </tr>
+                                <tr>
+                                    <th>Employé:</th>
+                                    <td><strong>{{ response.attendance_detail.last_name }}</strong> {{ response.attendance_detail.first_name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email:</th>
+                                    <td>{{ response.attendance_detail.email }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th>Heure d'entrée:</th>
+                                    <td>
+                                        {% if response.attendance_detail.entry_time %}
+                                        <span class="badge bg-success fs-6">{{ response.attendance_detail.entry_time.strftime('%H:%M') }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Non renseigné</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Heure de sortie:</th>
+                                    <td>
+                                        {% if response.attendance_detail.exit_time %}
+                                        <span class="badge bg-danger fs-6">{{ response.attendance_detail.exit_time.strftime('%H:%M') }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Non renseigné</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Statut:</th>
+                                    <td>
+                                        {% if response.attendance_detail.status == 'PRESENT' %}
+                                        <span class="badge bg-success">Présent</span>
+                                        {% elif response.attendance_detail.status == 'LATE' %}
+                                        <span class="badge bg-warning text-dark">Retard</span>
+                                        {% elif response.attendance_detail.status == 'ABSENT' %}
+                                        <span class="badge bg-danger">Absent</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{{ response.attendance_detail.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Validé:</th>
+                                    <td>
+                                        {% if response.attendance_detail.validated %}
+                                        <span class="badge bg-success"><i class="fa-solid fa-check"></i> Oui</span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow bg-primary text-white">
+                <div class="card-body text-center">
+                    <h6>Total Heures Travaillées</h6>
+                    <h1 class="display-4">{{ response.attendance_detail.total_worked_hours }}h</h1>
+                    <hr class="bg-white">
+                    <div class="row">
+                        <div class="col-6">
+                            <small>Heures Normales</small>
+                            <h4>{{ response.attendance_detail.hours_normal }}h</h4>
+                        </div>
+                        <div class="col-6">
+                            <small>Heures Supp.</small>
+                            <h4 class="text-warning">{{ response.attendance_detail.hours_overtime }}h</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if not response.attendance_detail.validated %}
+            <div class="card shadow mt-3">
+                <div class="card-body text-center">
+                    <a href="/attendance/validate/{{ response.attendance_detail.id }}" class="btn btn-success btn-lg w-100">
+                        <i class="fa-solid fa-check me-2"></i>Valider ce pointage
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-danger">
+        <i class="fa-solid fa-exclamation-circle me-2"></i>
+        Pointage non trouvé.
+    </div>
+    {% endif %}
+</div>
+{% endblock content %}
+

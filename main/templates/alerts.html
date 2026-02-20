@@ -1,0 +1,151 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fa-solid fa-bell me-2"></i>Alertes Heures Supplémentaires</h1>
+        <a href="/dashboard-hs" class="btn btn-outline-primary">
+            <i class="fa-solid fa-chart-line me-2"></i>Dashboard
+        </a>
+    </div>
+
+    {% if "messages" in response %}
+    <div class="alert {% if 'ERROR' in response['messages'] %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+        {{ response['messages'] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Alertes actives -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">
+                <i class="fa-solid fa-exclamation-triangle me-2"></i>Alertes Actives
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            {% if response.alerts and response.alerts.rowcount > 0 %}
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Employé</th>
+                        <th>Type</th>
+                        <th>Niveau</th>
+                        <th>Progression</th>
+                        <th>Message</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in response.alerts %}
+                    <tr class="{% if alert.alert_type == 'EXCEEDED' %}table-danger{% else %}table-warning{% endif %}">
+                        <td>
+                            <small>{{ alert.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ alert.last_name }}</strong> {{ alert.first_name }}
+                            <br><small class="text-muted">{{ alert.matricule }}</small>
+                        </td>
+                        <td>
+                            {% if alert.alert_type == 'EXCEEDED' %}
+                            <span class="badge bg-danger">🔴 Dépassement</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">⚠️ Avertissement</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if alert.alert_level == 'DAILY' %}
+                            <span class="badge bg-info">Journalier</span>
+                            {% elif alert.alert_level == 'WEEKLY' %}
+                            <span class="badge bg-primary">Hebdomadaire</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Mensuel</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1 me-2" style="height: 20px;">
+                                    <div class="progress-bar {% if alert.percentage > 100 %}bg-danger{% elif alert.percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {{ [alert.percentage, 100]|min }}%">
+                                        {{ "%.0f"|format(alert.percentage) }}%
+                                    </div>
+                                </div>
+                                <small>{{ "%.1f"|format(alert.current_hours) }}/{{ "%.1f"|format(alert.limit_hours) }}h</small>
+                            </div>
+                        </td>
+                        <td>
+                            <small>{{ alert.message }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if not alert.is_read %}
+                                <a href="/alerts/read/{{ alert.id }}" class="btn btn-outline-primary" title="Marquer comme lu">
+                                    <i class="fa-solid fa-check"></i>
+                                </a>
+                                {% endif %}
+                                <a href="/alerts/resolve/{{ alert.id }}" class="btn btn-outline-success" title="Résoudre">
+                                    <i class="fa-solid fa-check-double"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fa-solid fa-check-circle fa-3x text-success mb-3"></i>
+                <p class="text-muted">Aucune alerte active. Tout est en ordre ! 🎉</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Alertes résolues -->
+    <div class="card shadow">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fa-solid fa-history me-2"></i>Historique des alertes résolues
+            </h5>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#resolvedAlerts">
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+        </div>
+        <div class="collapse" id="resolvedAlerts">
+            <div class="card-body p-0">
+                {% if response.resolved_alerts and response.resolved_alerts.rowcount > 0 %}
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Employé</th>
+                            <th>Type</th>
+                            <th>Niveau</th>
+                            <th>Résolu le</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alert in response.resolved_alerts %}
+                        <tr class="table-secondary">
+                            <td><small>{{ alert.created_at.strftime('%d/%m/%Y') }}</small></td>
+                            <td>{{ alert.last_name }} {{ alert.first_name }}</td>
+                            <td>{{ alert.alert_type }}</td>
+                            <td>{{ alert.alert_level }}</td>
+                            <td><small class="text-success">Résolu</small></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-3">
+                    <small class="text-muted">Aucun historique</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+

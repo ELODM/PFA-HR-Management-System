@@ -1,0 +1,236 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fa-solid fa-sliders me-2"></i>Configuration des Limites HS</h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="fa-solid fa-plus me-2"></i>Nouvelle limite
+        </button>
+    </div>
+
+    {% if "messages" in response %}
+    <div class="alert {% if 'ERROR' in response['messages'] %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+        {{ response['messages'] }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Limites par défaut -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fa-solid fa-info-circle me-2"></i>Limites par défaut</h5>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-4">
+                    <div class="border rounded p-3">
+                        <h6 class="text-muted">Limite Journalière</h6>
+                        <h3>4h</h3>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3">
+                        <h6 class="text-muted">Limite Hebdomadaire</h6>
+                        <h3>20h</h3>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3">
+                        <h6 class="text-muted">Limite Mensuelle</h6>
+                        <h3>60h</h3>
+                    </div>
+                </div>
+            </div>
+            <p class="text-muted mt-3 mb-0">
+                <i class="fa-solid fa-lightbulb me-2"></i>
+                Ces limites s'appliquent par défaut à tous les employés. Vous pouvez définir des limites personnalisées ci-dessous.
+            </p>
+        </div>
+    </div>
+
+    <!-- Liste des limites personnalisées -->
+    <div class="card shadow">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fa-solid fa-user-cog me-2"></i>Limites personnalisées par employé</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if response.limits and response.limits.rowcount > 0 %}
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employé</th>
+                        <th>Matricule</th>
+                        <th>Max HS/Jour</th>
+                        <th>Max HS/Semaine</th>
+                        <th>Max HS/Mois</th>
+                        <th>Seuil Alerte</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for limit in response.limits %}
+                    <tr>
+                        <td><strong>{{ limit.last_name }}</strong> {{ limit.first_name }}</td>
+                        <td><code>{{ limit.matricule }}</code></td>
+                        <td>{{ limit.max_daily_hs }}h</td>
+                        <td>{{ limit.max_weekly_hs }}h</td>
+                        <td>{{ limit.max_monthly_hs }}h</td>
+                        <td>{{ limit.alert_threshold }}%</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="/settings/overtime-limits/edit/{{ limit.id }}" class="btn btn-outline-primary" title="Modifier">
+                                    <i class="fa-solid fa-edit"></i>
+                                </a>
+                                <a href="/settings/overtime-limits/delete/{{ limit.id }}" class="btn btn-outline-danger" title="Supprimer"
+                                   onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette limite ?')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fa-solid fa-cog fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Aucune limite personnalisée définie.</p>
+                <p class="text-muted">Les limites par défaut s'appliquent à tous les employés.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Création/Modification -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-plus-circle me-2"></i>Nouvelle limite personnalisée
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/settings/overtime-limits/create" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Employé</label>
+                        <select name="employee_id" class="form-select" required>
+                            <option value="">Sélectionner un employé...</option>
+                            {% if response.employees %}
+                            {% for emp in response.employees %}
+                            <option value="{{ emp.id }}">{{ emp.last_name }} {{ emp.first_name }} ({{ emp.email }})</option>
+                            {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Jour</label>
+                            <div class="input-group">
+                                <input type="number" name="max_daily_hs" class="form-control" value="4" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Semaine</label>
+                            <div class="input-group">
+                                <input type="number" name="max_weekly_hs" class="form-control" value="20" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Mois</label>
+                            <div class="input-group">
+                                <input type="number" name="max_monthly_hs" class="form-control" value="60" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Seuil d'alerte</label>
+                            <div class="input-group">
+                                <input type="number" name="alert_threshold" class="form-control" value="80" step="5" min="0" max="100">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <small class="text-muted">Alerte déclenchée à ce % de la limite</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-save me-2"></i>Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if response.action == 'edit' and response.formData %}
+<!-- Modal Modification (auto-ouvert) -->
+<div class="modal fade show" id="editModal" tabindex="-1" style="display: block; background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-edit me-2"></i>Modifier la limite
+                </h5>
+                <a href="/settings/overtime-limits" class="btn-close"></a>
+            </div>
+            <form action="/settings/overtime-limits/edit/{{ response.key }}" method="POST">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Jour</label>
+                            <div class="input-group">
+                                <input type="number" name="max_daily_hs" class="form-control" 
+                                       value="{{ response.formData.max_daily_hs }}" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Semaine</label>
+                            <div class="input-group">
+                                <input type="number" name="max_weekly_hs" class="form-control" 
+                                       value="{{ response.formData.max_weekly_hs }}" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Max HS/Mois</label>
+                            <div class="input-group">
+                                <input type="number" name="max_monthly_hs" class="form-control" 
+                                       value="{{ response.formData.max_monthly_hs }}" step="0.5" min="0">
+                                <span class="input-group-text">heures</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Seuil d'alerte</label>
+                            <div class="input-group">
+                                <input type="number" name="alert_threshold" class="form-control" 
+                                       value="{{ response.formData.alert_threshold }}" step="5" min="0" max="100">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a href="/settings/overtime-limits" class="btn btn-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-save me-2"></i>Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock content %}
+
